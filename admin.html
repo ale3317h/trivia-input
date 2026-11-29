@@ -3185,6 +3185,8 @@ function onScan(t){
 }
 function manual(){
   var raw=nz($("mc").value);if(!raw)return;
+  var vf=raw.replace(/^ST3VERIFICAR/,"");   // código de 8 que se ve debajo del QR de «Verificar en el stand»
+  if(/^[2-9A-HJ-NP-Z]{8}$/.test(vf)){$("mc").value="";return verPedido(vf)}
   if(raw.length===12){$("mc").value="";return resolve(raw.slice(0,4)+"-"+raw.slice(4,8)+"-"+raw.slice(8),"")}
   $("p-q").value=$("mc").value;renderLists();tab("pen");
 }
