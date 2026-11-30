@@ -2495,11 +2495,11 @@ function fitExp(){
 }
 var fitT=null;
 window.addEventListener("resize",function(){clearTimeout(fitT);fitT=setTimeout(function(){if(!$("s-game").classList.contains("hide"))fitExp()},200)});
-/* Fácil y medio usan las preguntas marcadas como fáciles; difícil, las demás. El experto usa todas las que quedan, hasta la última.
+/* Solo el nivel fácil usa las preguntas marcadas como fáciles; medio y difícil, las demás. El experto usa todas las que quedan, hasta la última.
    Se elige al momento (el nivel depende de las correctas); si de un tipo no quedan, sigue con las otras. */
 function elegirPorNivel(){
   var l=lvOf(cq);if(l===3)return;
-  var facil=l<2;
+  var facil=l===0;
   for(var j=qi;j<order.length;j++)if(!!order[j].f===facil){var x=order[qi];order[qi]=order[j];order[j]=x;return}
 }
 function ask(rec){

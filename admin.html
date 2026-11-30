@@ -399,7 +399,7 @@ Si no podés abrir el link, usá la imagen del QR que te mandamos.
         <div class="fix"><button onclick="importQs()">IMPORTAR JSON</button></div>
       </div>
       <input id="impfile" type="file" accept=".json,application/json" style="display:none" onchange="readImport(this)">
-      <p class="small">Todas las preguntas son un solo banco: las marcadas como <b>Fácil</b> salen en los niveles fácil y medio, las demás en difícil, y en experto salen todas las que queden. Poné 5 distractores para que puedan mostrarse con 6 opciones.</p>
+      <p class="small">Todas las preguntas son un solo banco: las marcadas como <b>Fácil</b> salen en el nivel fácil, las demás en medio y difícil, y en experto salen todas las que queden. Poné 5 distractores para que puedan mostrarse con 6 opciones.</p>
       <label for="qbus">Buscar pregunta</label>
       <input id="qbus" type="search" placeholder="Palabra de la pregunta, de una opción o su número" autocomplete="off" oninput="filtrarQs()">
       <p class="small" id="qbus-n" role="status"></p>
@@ -3292,7 +3292,7 @@ function renderQs(){
       '<label>Pregunta</label><input data-f="q" data-i="'+i+'" value="'+esc(x.q)+'">'+
       '<label>Respuesta correcta</label><input data-f="ok" data-i="'+i+'" value="'+esc(x.ok)+'">'+
       '<label>Distractores (separados con |)</label><input data-f="bad" data-i="'+i+'" value="'+esc((x.bad||[]).join(" | "))+'">'+
-      '<label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-f="f" data-i="'+i+'"'+(x.f?" checked":"")+' style="width:18px;height:18px;flex:none;margin:0">Fácil (sale en fácil y medio; en experto salen todas)</label>'+
+      '<label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-f="f" data-i="'+i+'"'+(x.f?" checked":"")+' style="width:18px;height:18px;flex:none;margin:0">Fácil (sale en el nivel fácil; en experto salen todas)</label>'+
       '</div>';
   });
   $("qs").innerHTML=h;
