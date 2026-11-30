@@ -447,7 +447,7 @@ body.zoom .stage>.hint{opacity:0}
       <label class="opt"><input type="checkbox" id="optTabla"> Mostrar la tabla de premios (chance y stock)</label>
       <label class="opt"><input type="checkbox" id="optIco"> Mostrar íconos de tiza en la ruleta</label>
       <label class="opt"><input type="checkbox" id="optSnd"> Sonido <input type="range" id="optVol" min="0" max="1" step="0.05"></label>
-      <label class="opt"><input type="checkbox" id="optQr"> Pedir QR para girar (un giro por celular) <span class="small" style="opacity:.7">· desactivarlo pide la contraseña: sirve para jugar sin internet</span></label>
+      <label class="opt"><input type="checkbox" id="optQr"> Pedir QR para girar (un giro por celular) <span class="small" style="opacity:.7">· desactivarlo pide la contraseña; el stock se sigue descontando igual</span></label>
       <button class="btn q" id="qrReset" type="button">Reiniciar celulares (permitir girar otra vez)</button>
       <label class="opt" id="optRmL"><input type="checkbox" id="optRm"> Sacar de la ruleta el premio que sale</label>
       <button class="btn q" id="reset" type="button">Volver al ejemplo</button>
@@ -1092,13 +1092,13 @@ function refreshSheet(){
   sigPrev=sig;renderPanel();draw(-1);
 }
 $('optEq').addEventListener('change',e=>{st.eq=e.target.checked;save();renderPanel();});
-/* Activar / desactivar el QR (modo sin internet): pide la contraseña */
+/* Activar / desactivar el QR: pide la contraseña. Sin QR no cambia nada más: con internet el stock se descuenta al momento */
 let pwWant=null;
 function hintPaint(){const e=$('hintEsp');if(e)e.textContent=st.qr===false?'Girar la ruleta':'Generar QR para girar';}
 function pwAbrir(want){
   pwWant=want;
-  $('pwT').textContent=want?'Volver a pedir el QR':'Girar sin QR (modo sin internet)';
-  $('pwD').textContent=want?'Cada giro vuelve a necesitar que la persona escanee el QR.':'La ruleta va a girar con Espacio, sin QR y sin internet. Los premios que se vayan gastando se guardan en este dispositivo y se descuentan del stock cuando vuelva la conexión.';
+  $('pwT').textContent=want?'Volver a pedir el QR':'Girar sin QR';
+  $('pwD').textContent=want?'Cada giro vuelve a necesitar que la persona escanee el QR.':'La ruleta va a girar con Espacio, sin QR. Todo lo demás sigue igual: con internet cada premio se descuenta del stock al momento; si se corta, se guarda en este dispositivo y se sube solo.';
   $('pwErr').textContent='';$('pwIn').value='';$('pwOv').classList.add('show');setTimeout(()=>$('pwIn').focus(),30);
 }
 function pwCerrar(){$('pwOv').classList.remove('show');$('pwIn').value='';$('optQr').checked=st.qr!==false;}
@@ -1112,7 +1112,7 @@ $('pwOk').addEventListener('click',async()=>{
   if(h!==SIM_HASH){err.textContent='Contraseña incorrecta.';$('pwIn').select();return;}
   st.qr=pwWant;save();if(!st.qr)cerrarQR(true);
   $('pwOv').classList.remove('show');$('pwIn').value='';$('optQr').checked=st.qr!==false;hintPaint();
-  aviso(st.qr?'Vuelve a pedirse el QR para girar.':'Modo sin QR activado: la ruleta gira con Espacio. Sin internet, los premios se guardan en este dispositivo.',true);
+  aviso(st.qr?'Vuelve a pedirse el QR para girar.':'Modo sin QR activado: la ruleta gira con Espacio y el stock se sigue descontando como siempre.',true);
 });
 /* Estado de la conexión: sin internet, o descuentos esperando subirse */
 function netPaint(){
@@ -1228,7 +1228,7 @@ async function pedirGiro(){
   if(spinning)return;
   if(st.qr===false){spin();return;}
   const d=rtDb();
-  if(!d||!(ST3Sheet.enLinea&&ST3Sheet.enLinea())){aviso('Sin internet: no se puede generar el QR. Abrí el panel (P) y desactivá "Pedir QR para girar" con la contraseña para jugar sin internet.',false);return;}
+  if(!d||!(ST3Sheet.enLinea&&ST3Sheet.enLinea())){aviso('Sin internet: no se puede generar el QR. Abrí el panel (P) y desactivá "Pedir QR para girar" con la contraseña: así se puede girar igual.',false);return;}
   if(qrTk)cerrarQR(true);                       // un QR nuevo anula el anterior
   hideWin();
   const tk=qrCode(10);
