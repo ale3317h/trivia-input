@@ -18,7 +18,7 @@ h1{font-size:clamp(2.125rem,4.4vw,3.5rem);font-weight:800;letter-spacing:-0.0625
 .card{background:#fff;color:#16213e;border-radius:1.625rem;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1.25rem 2.5rem #0006;min-width:0}
 .head{padding:1.375rem 1.5rem 1.125rem;color:#fff;position:relative}
 .head h2{font-size:2.125rem;font-weight:800;padding-right:4rem}
-@media (min-width:1100px){#rowPuestos{grid-template-columns:1.45fr 1fr 1fr 1fr}}
+@media (min-width:1100px){#rowPuestos{grid-template-columns:1.45fr 1fr 1fr}}
 .head p{font-size:1.0625rem;opacity:.92;margin-top:0.25rem}
 .emoji{position:absolute;right:1.25rem;top:0.75rem;font-size:2.875rem}
 .items{padding:0.625rem 1.375rem 0.375rem;flex:1}
@@ -93,7 +93,7 @@ h1{font-size:clamp(2.125rem,4.4vw,3.5rem);font-weight:800;letter-spacing:-0.0625
 <div class="deco d1"></div><div class="deco d2"></div>
 <div class="wrap">
 <div class="top">
- <div><h1>Plan de premios</h1><div class="sub">Muestra anual 2026 · bolsitas, ruleta, trivia y cámaras</div></div>
+ <div><h1>Plan de premios</h1><div class="sub">Muestra anual 2026 · bolsitas, ruleta y trivia</div></div>
  <nav class="tabs" role="tablist" aria-label="Secciones"><button class="tab" id="tab1" role="tab" aria-selected="true" aria-controls="p1">Bolsitas</button><button class="tab" id="tab2" role="tab" aria-selected="false" aria-controls="p2">Puestos</button></nav>
  <div class="pill" id="turnos">2 turnos</div>
 </div>
@@ -118,7 +118,6 @@ h1{font-size:clamp(2.125rem,4.4vw,3.5rem);font-weight:800;letter-spacing:-0.0625
     turnos:2,
     labels:['Caramelos','Stickers','Logos planos','Logos 3D medianos','Logos grandes','Lapiceras','Lapiceras personalizadas','Cuadernos','Cuadernos premiun'],
     bags:{
-      'Pequeño':{q:[2,0,1,0,0,0,0,0,0],t:18,T:36},
       'Normal':{q:[1,1,1,0,0,0,0,0,0],t:68,T:136},
       'Grande':{q:[3,1,0,1,0,1,0,0,0],t:38,T:76},
       'Especial':{q:[3,2,0,0,1,1,0,0,1],t:3,T:6}
@@ -126,11 +125,9 @@ h1{font-size:clamp(2.125rem,4.4vw,3.5rem);font-weight:800;letter-spacing:-0.0625
     puestos:[
       {p:'Stream en vivo',h:'Participar',b:'Normal',t:8,T:16},
       {p:'Stream en vivo',h:'Ganar en vivo',b:'Grande',t:8,T:16},
-      {p:'Trivia',h:'Nivel fácil y medio',b:'Pequeño',t:0,T:0},
       {p:'Trivia',h:'Nivel difícil',b:'Normal',t:60,T:120},
       {p:'Trivia',h:'Ganar el nivel difícil',b:'Grande',t:30,T:60},
-      {p:'Trivia',h:'Top del ranking',b:'Especial',t:3,T:6},
-      {p:'Cámaras',h:'Saludar a la cámara y validar el QR',b:'Pequeño',t:18,T:36}
+      {p:'Trivia',h:'Top del ranking',b:'Especial',t:3,T:6}
     ],
     extras:[
       {h:'Ganar en vivo',m:'Vasos',q:1,alt:'',t:16,ta:0},
@@ -141,17 +138,14 @@ h1{font-size:clamp(2.125rem,4.4vw,3.5rem);font-weight:800;letter-spacing:-0.0625
       {n:'Caramelos',m:'Caramelos',pc:2,t:12,T:24},
       {n:'Stickers',m:'Stickers',pc:12,t:59,T:118},
       {n:'Llavero 3D',m:'Logos 3D medianos',pc:2,t:10,T:20},
-      {n:'Lapicera',m:'Lapiceras',pc:0,t:0,T:0},
       {n:'Cuaderno',m:'Cuadernos',pc:2,t:12,T:24},
       {n:'Vaso',m:'Vasos',pc:1,t:4,T:8},
       {n:'Llavero plano',m:'Logos planos',pc:6,t:28,T:56},
-      {n:'Logo grande',m:'Logos grandes',pc:4,t:22,T:44},
-      {n:'Lapicera personalizada',m:'Lapiceras personalizadas',pc:0,t:0,T:0}
+      {n:'Logo grande',m:'Logos grandes',pc:4,t:22,T:44}
     ]
   };
 
   var BAGS=[
-    {key:'Pequeño',name:'Pequeño',grad:'#0ea5a4,#14b8a6',emoji:'🎁'},
     {key:'Normal',name:'Normal',grad:'#6d28d9,#8b5cf6',emoji:'🎁'},
     {key:'Grande',name:'Grande',grad:'#ea580c,#f59e0b',emoji:'🎁'},
     {key:'Especial',name:'Top 3',grad:'#be123c,#ec4899',emoji:'🏆'}
@@ -216,7 +210,7 @@ h1{font-size:clamp(2.125rem,4.4vw,3.5rem);font-weight:800;letter-spacing:-0.0625
     document.getElementById('rowBolsas').innerHTML=h;
 
     var p='';
-    var rl=d.ruleta.slice().sort(function(a,b){return b.t-a.t;});
+    var rl=d.ruleta.filter(function(r){return r.t>0||r.T>0;}).sort(function(a,b){return b.t-a.t;});
     var max=Math.max.apply(null,rl.map(function(r){return r.t;}).concat([1]));
     var rb='';
     rl.forEach(function(r){
@@ -242,18 +236,11 @@ h1{font-size:clamp(2.125rem,4.4vw,3.5rem);font-weight:800;letter-spacing:-0.0625
     if(stRows.length)p+=card('#2563eb,#38bdf8','Stream en vivo','Jugar en el programa','📺',st,foot(sum(stRows,'t'),sum(stRows,'T')));
 
     var tr='';
-    d.puestos.filter(function(r){return norm(r.p)==='trivia';}).forEach(function(r){
+    d.puestos.filter(function(r){return norm(r.p)==='trivia'&&r.t>0;}).forEach(function(r){
       tr+='<div class="it"><div class="lv">'+esc(r.h)+'<small>'+esc(BAGNAME[r.b]||r.b)+'</small></div><div class="bg"><b>'+r.t+'</b><span>por turno</span></div></div>';
     });
     p+=card('#6d28d9,#8b5cf6','Trivia','Un premio por cada nivel','🧠',tr,'');
 
-    var cam=d.puestos.filter(function(r){return norm(r.p).indexOf('camara')===0;});
-    var cb='',ct=sum(cam,'t'),cT=sum(cam,'T');
-    if(cam.length){
-      var bag=d.bags[cam[0].b];
-      cb='<div class="it"><div class="ic">🎁</div><span style="flex:1;min-width:0">Premio '+esc(BAGNAME[cam[0].b]||cam[0].b)+'</span></div>';
-    }
-    p+=card('#0ea5a4,#14b8a6','Cámaras',cam.length?'Por participar':'','📷',cb,foot(ct,cT));
     document.getElementById('rowPuestos').innerHTML=p;
   }
 
