@@ -312,6 +312,8 @@ Si no podés abrir el link, usá la imagen del QR que te mandamos.
           <div id="jv-form"><h3 id="jv-mh">Anotar</h3>
           <label for="jv-an">Apodo o nombre <span class="small">(el que se ve en la página)</span></label>
           <input id="jv-an" type="text" maxlength="20" placeholder="Ej: Juli" autocomplete="off">
+          <label for="jv-ae">Edad</label>
+          <input id="jv-ae" type="text" inputmode="numeric" maxlength="2" placeholder="Ej: 12" autocomplete="off">
           <label for="jv-am">Gmail <span class="small">(le avisamos 5 minutos antes)</span></label>
           <input id="jv-am" type="email" inputmode="email" placeholder="nombre@gmail.com" autocomplete="off" autocapitalize="none" spellcheck="false">
           <input id="jv-as" type="hidden">
@@ -2158,6 +2160,15 @@ async function jvFecha(on){
   var v=$("jv-fe").value;if(on&&!v){toast("Elegí una fecha");return}
   try{await sdb().ref("cfg/jv/fecha").set(on?v:null);toast(on?"Día guardado: los horarios se marcan solos":"Sin fecha: no se marca nada solo");if(!on)$("jv-fe").value=""}catch(e){alert("No se pudo: "+e.message)}
 }
+/* edad junto a cada persona, para armar partidas parejas */
+function jvEd(ed){return ed?' <span style="display:inline-block;padding:0 7px;border-radius:9px;background:#f6d27a;color:#151515;font-weight:800">'+(+ed)+' años</span>':' <span style="color:#ffb347;font-weight:800">(sin edad)</span>'}
+/* promedio de edad de cada equipo del horario; avisa si la diferencia es grande */
+function jvParejo(ps){
+  var s={a:[],r:[]};ps.forEach(function(p){if(!p.hold&&p.v.ed)s[p.q].push(+p.v.ed)});
+  if(!s.a.length||!s.r.length)return"";
+  var m=function(l){return Math.round(l.reduce(function(x,y){return x+y},0)/l.length)},a=m(s.a),r=m(s.r),mal=Math.abs(a-r)>=8;
+  return '<div class="small" style="margin:2px 0;font-weight:800;color:'+(mal?"#ffb347":"#9be8b4")+'">'+(mal?"⚠️ Equipos desparejos":"⚖️ Edades parejas")+" · promedio Azul "+a+" / Rojo "+r+"</div>";
+}
 function jvCupo(id,q){var eq=((JV.s||{})[id]||{})[q]||{},n=0,t=Date.now(),k,v;for(k in eq){v=eq[k];if(v&&(v.st==="ok"||(v.st==="hold"&&v.exp>t)))n++}return n}
 function jvEq(q){$("jv-aq").value=q;$("jv-qa").classList.toggle("on",q==="a");$("jv-qr").classList.toggle("on",q==="r")}
 /* Ventana de anotar: se abre desde el botón ➕ Anotar de cada horario (sin mover la página). Si el equipo elegido está completo, cambia al otro. */
@@ -2169,11 +2180,11 @@ function jvForm(){
 }
 function jvCerrar(){var m=$("jv-md");if(m)m.classList.add("hide")}
 function jvIr(id){
-  $("jv-as").value=id;$("jv-an").value="";$("jv-am").value="";
+  $("jv-as").value=id;$("jv-ae").value="";$("jv-an").value="";$("jv-am").value="";
   $("jv-mh").textContent="Anotar a las "+jvHora(id)+" ("+(id.charAt(0)==="m"?"turno mañana":"turno tarde")+")";
   $("jv-form").classList.remove("hide");$("jv-ok").classList.add("hide");jvForm();var m=$("jv-md");if(m.parentNode!==document.body)document.body.appendChild(m);   // fuera de los paneles, para que quede fija y no mueva la página
   m.classList.remove("hide");setTimeout(function(){$("jv-an").focus({preventScroll:true})},50)}
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$("jv-md")&&!$("jv-md").classList.contains("hide"))jvCerrar();if(e.key==="Enter"&&(e.target.id==="jv-an"||e.target.id==="jv-am")){e.preventDefault();if(e.target.id==="jv-an")$("jv-am").focus();else jvAgregar()}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$("jv-md")&&!$("jv-md").classList.contains("hide"))jvCerrar();if(e.key==="Enter"&&(e.target.id==="jv-an"||e.target.id==="jv-ae"||e.target.id==="jv-am")){e.preventDefault();if(e.target.id==="jv-an")$("jv-ae").focus();else if(e.target.id==="jv-ae")$("jv-am").focus();else jvAgregar()}});
 function jvRnd(n){var a="abcdefghijkmnpqrstuvwxyz23456789",s="",r=new Uint32Array(n),i;crypto.getRandomValues(r);for(i=0;i<n;i++)s+=a[r[i]%a.length];return s}
 function jvQrSvg(t){var q=new QRC.Q(-1,QRC.L.M);q.addData(unescape(encodeURIComponent(t)));q.make();var n=q.getModuleCount(),m=2,s=n+2*m,p="",x,y;
   for(y=0;y<n;y++)for(x=0;x<n;x++)if(q.isDark(y,x))p+="M"+(x+m)+" "+(y+m)+"h1v1h-1z";
@@ -2202,7 +2213,7 @@ function jvPendRender(){
   if(!ks.length){box.innerHTML="";return}
   box.innerHTML='<div class="jvs" style="border-color:#f6d27a88"><div class="jh"><b>📩 Pedidos para confirmar ('+ks.length+')</b></div>'+
     '<div class="small" style="margin:2px 0 4px">Todavía <b>no están anotados</b>. Escaneá su QR o tocá Revisar.</div>'+
-    ks.map(function(k){var x=JV.pend[k];return '<div class="jvp"><span class="eq '+x.q+'">'+(x.q==="r"?"Rojo":"Azul")+'</span><span class="m"><b>'+esc(x.n||"(sin nombre)")+'</b> · '+jvHora(x.s)+(x.inv?' · invitado':'')+'</span><button class="p" onclick="jvPendAbrir(\''+k+'\')">Revisar</button></div>'}).join("")+'</div>';
+    ks.map(function(k){var x=JV.pend[k];return '<div class="jvp"><span class="eq '+x.q+'">'+(x.q==="r"?"Rojo":"Azul")+'</span><span class="m"><b>'+esc(x.n||"(sin nombre)")+'</b>'+jvEd(x.ed)+' · '+jvHora(x.s)+(x.inv?' · invitado':'')+'</span><button class="p" onclick="jvPendAbrir(\''+k+'\')">Revisar</button></div>'}).join("")+'</div>';
 }
 function jvPqCerrar(){var m=$("jv-pq");if(m)m.classList.add("hide");sheetOpen=false;cam.last=""}
 function jvPqMostrar(html){
@@ -2235,7 +2246,7 @@ async function jvPendAbrir(cod){
   if(JV.key){var gm=await jvMail(v.e);mailHtml='<p style="margin:8px 0;font:800 17px system-ui;word-break:break-all;color:#fff">📧 '+esc(gm||"(sin Gmail)")+'</p><p class="small" style="margin:0 0 6px">Revisá que esté bien escrito: es donde le avisamos 5 minutos antes.</p>'}
   else mailHtml='<p class="small" style="margin:8px 0 4px">📧 Gmail cifrado: poné la clave para verlo y comprobar que sea válido.</p><div class="row" style="gap:6px"><input id="jv-pq-pw" type="password" placeholder="Clave de los mails" autocomplete="off" style="margin:0" data-c="'+cod+'" onkeydown="if(event.key===String.fromCharCode(69,110,116,101,114))jvPqClave(this.dataset.c)"><button class="p" type="button" style="margin:0" data-c="'+cod+'" onclick="jvPqClave(this.dataset.c)">VER MAIL</button></div>';
   jvPqMostrar('<h3>¿Querés que <span style="color:#f6d27a">'+esc(v.n||"esta persona")+'</span> participe a las <span style="color:#f6d27a">'+jvHora(v.s)+'</span> en el <span style="color:#f6d27a">'+turno+'</span>?</h3>'+
-    '<p class="small" style="margin:6px 0">'+eqn+' · lugares ocupados: '+cupo+'/2'+(v.inv&&tok?' · invitado por <b>'+esc(tok.n||"un jugador")+'</b>':'')+'</p>'+
+    '<p class="small" style="margin:6px 0">Edad: '+jvEd(v.ed)+' · '+eqn+' · lugares ocupados: '+cupo+'/2'+(v.inv&&tok?' · invitado por <b>'+esc(tok.n||"un jugador")+'</b>':'')+'</p>'+
     mailHtml+
     (bloq?'<p class="small" style="color:#ffb347;font-weight:800">⚠️ '+esc(bloq)+'</p>':'')+
     '<button class="p jvgo" type="button" id="jv-pq-ok" onclick="jvPendOk(\''+cod+'\')"'+(bloq?' disabled':'')+'>✅ ACEPTAR</button>'+
@@ -2269,7 +2280,7 @@ async function jvPendOk(cod){
     var seat="p"+Math.random().toString(36).slice(2,9),t=Date.now();
     var res=await d.ref("cfg/jv/s/"+v.s+"/"+v.q).transaction(function(cur){
       cur=cur||{};var n=0,k,w;for(k in cur){w=cur[k];if(!w)continue;if(w.st==="ok"||(w.st==="hold"&&w.exp>t))n++;else delete cur[k]}
-      if(n>=2)return;cur[seat]={st:"ok",u:v.u,t:t,h:v.h,e:v.e,n:v.n,v:1,inv:v.inv||null};return cur});
+      if(n>=2)return;cur[seat]={st:"ok",u:v.u,t:t,h:v.h,e:v.e,n:v.n,ed:v.ed||null,v:1,inv:v.inv||null};return cur});
     if(!res.committed){await suelta("Ese equipo ya está completo a las "+jvHora(v.s));return}
     var up={};up["cfg/jv/u/"+v.u]={s:v.s,q:v.q,k:seat,h:v.h,n:v.n};up["cfg/jv/pend/"+cod]=null;up["cfg/jv/pu/"+v.u]=null;
     if(v.inv){up["cfg/jv/tok/"+v.inv+"/used"]=true;up["cfg/jv/tok/"+v.inv+"/usedBy"]=v.u}
@@ -2315,6 +2326,7 @@ async function jvAgregar(){
   var nom=$("jv-an").value.replace(/\s+/g," ").trim(),id=$("jv-as").value,q=$("jv-aq").value;
   if(nom.length<2){toast("Escribí el nombre");return}
   if(nom.length>20){toast("El nombre puede tener hasta 20 letras");return}
+  var edt=$("jv-ae").value.trim(),ed=+edt;if(!/^\d{1,2}$/.test(edt)||ed<5){toast("Poné la edad en números (de 5 a 99)");return}
   var g=jvGmail($("jv-am").value);if(!g.ok){toast(g.msg);return}
   var seat="p"+Math.random().toString(36).slice(2,9),t=Date.now(),d=sdb();
   if(!enLinea()){   // sin internet: se controla con la copia local y se sube al volver la conexión
@@ -2324,8 +2336,8 @@ async function jvAgregar(){
       if(yaH){toast("Ese Gmail ya tiene un lugar anotado");return}
       if(jvCupo(id,q)>=2){toast("Ese equipo ya está completo a las "+jvHora(id));return}
       var e0=await jvCifrar(g.mail),p0={};
-      p0["cfg/jv/s/"+id+"/"+q+"/"+seat]={st:"ok",n:nom,t:t,adm:1,h:hs0,e:e0,tk:tk0};p0["cfg/jv/h/"+hs0]="adm-"+seat;p0["cfg/jv/mi/"+tk0]={s:id,q:q,k:seat,n:nom,h:hs0,t:t};
-      await jvWrite(p0);$("jv-an").value="";$("jv-am").value="";jvMostrarQR(tk0,nom,id,q);toast(nom+" anotado/a (sin internet: se sube al volver la conexión)");
+      p0["cfg/jv/s/"+id+"/"+q+"/"+seat]={st:"ok",n:nom,ed:ed,t:t,adm:1,h:hs0,e:e0,tk:tk0};p0["cfg/jv/h/"+hs0]="adm-"+seat;p0["cfg/jv/mi/"+tk0]={s:id,q:q,k:seat,n:nom,h:hs0,t:t};
+      await jvWrite(p0);$("jv-an").value="";$("jv-ae").value="";$("jv-am").value="";jvMostrarQR(tk0,nom,id,q);toast(nom+" anotado/a (sin internet: se sube al volver la conexión)");
     }catch(e){alert("No se pudo: "+e.message)}
     return}
   try{
@@ -2335,10 +2347,10 @@ async function jvAgregar(){
     var e=await jvCifrar(g.mail);
     var res=await d.ref("cfg/jv/s/"+id+"/"+q).transaction(function(cur){
       cur=cur||{};var n=0,k,v;for(k in cur){v=cur[k];if(!v)continue;if(v.st==="ok"||(v.st==="hold"&&v.exp>t))n++;else delete cur[k]}
-      if(n>=2)return;cur[seat]={st:"ok",n:nom,t:t,adm:1,h:hs,e:e,tk:tk};return cur});
+      if(n>=2)return;cur[seat]={st:"ok",n:nom,ed:ed,t:t,adm:1,h:hs,e:e,tk:tk};return cur});
     if(!res.committed){toast("Ese equipo ya está completo a las "+jvHora(id));return}
     var up={};up["cfg/jv/h/"+hs]="adm-"+seat;up["cfg/jv/mi/"+tk]={s:id,q:q,k:seat,n:nom,h:hs,t:t};await d.ref().update(up);
-    $("jv-an").value="";$("jv-am").value="";jvMostrarQR(tk,nom,id,q);toast(nom+" anotado/a a las "+jvHora(id)+" en "+(q==="r"?"Rojo":"Azul"));
+    $("jv-an").value="";$("jv-ae").value="";$("jv-am").value="";jvMostrarQR(tk,nom,id,q);toast(nom+" anotado/a a las "+jvHora(id)+" en "+(q==="r"?"Rojo":"Azul"));
   }catch(e){alert("No se pudo: "+e.message)}
 }
 async function jvRender(){
@@ -2354,7 +2366,7 @@ async function jvRender(){
       for(var i=0;i<ps.length;i++){var p=ps[i],args="\'"+id+"\',\'"+p.q+"\',\'"+p.k+"\'";
         if(p.hold){lines+='<div class="jvp"><span class="eq '+p.q+'">'+(p.q==="r"?"Rojo":"Azul")+'</span><span class="m">⏳ Guardado para un invitado hasta '+new Date(p.v.exp).toTimeString().slice(0,5)+'</span><button class="p" onclick="jvQuitar('+args+')">Quitar</button></div>';continue}
         var adm=!!p.v.adm&&!p.v.e,mail=adm?"anotado en el momento (sin Gmail)":(JV.key?esc(await jvMail(p.v.e)||""):"🔒 cifrado");
-        lines+='<div class="jvp"><span class="eq '+p.q+'">'+(p.q==="r"?"Rojo":"Azul")+'</span><span class="m"><b>'+esc(p.v.n||"(sin nombre)")+'</b> · '+mail+'</span>'+
+        lines+='<div class="jvp"><span class="eq '+p.q+'">'+(p.q==="r"?"Rojo":"Azul")+'</span><span class="m"><b>'+esc(p.v.n||"(sin nombre)")+'</b>'+jvEd(p.v.ed)+' · '+mail+'</span>'+
           '<button class="g" title="QR para que la persona vea su turno y pueda cancelar" onclick="jvQR('+args+')">QR</button>'+(JV.key&&!adm?'<button class="g" title="Mail personalizado" onclick="jvMailUno('+args+')">✉️</button>':'')+
           '<button class="p" onclick="jvQuitar('+args+')">Quitar</button>'+(adm?'':'<button class="r" onclick="jvBan('+args+')">Bloquear</button>')+'</div>'}
       var es=(JV.est||{})[id],tag=es==="susp"?' <span class="small" style="color:#ffb347;font-weight:800">⛔ SUSPENDIDO</span>':es==="lleno"?' <span class="small" style="color:#c084fc;font-weight:800">🈵 LLENO (a mano)</span>':es==="jug"?' <span class="small" style="color:#4ade80;font-weight:800">✅ JUGADO</span>'+(jvDescontado(id)?' <span class="small" style="color:#9be8b4">· stock descontado (bolsitas + extras)</span>':' <span class="small" style="color:#ffb347;font-weight:800">⚠ stock sin descontar</span> <button class="p" style="margin:0;padding:4px 8px;font-size:11px" onclick="jvDescontar(\''+id+'\')">Descontar ahora</button>'):'';
@@ -2364,7 +2376,7 @@ async function jvRender(){
         (es==="susp"?'':'<button class="p" onclick="jvEst(\''+id+'\',\'susp\')">Suspender</button>')+
         (es==="lleno"?'':'<button class="p" onclick="jvEst(\''+id+'\',\'lleno\')">Lleno</button>')+
         (es?'<button class="g" onclick="jvEst(\''+id+'\',null)">Reabrir</button>':'')+
-        (JV.key&&ps.length?'<button class="p" onclick="jvCopiar(\''+id+'\')">Copiar mails</button><button class="g" onclick="jvAvisar(\''+id+'\')">✉️ Avisar</button>':'')+'</span></div>'+lines+'</div>';
+        (JV.key&&ps.length?'<button class="p" onclick="jvCopiar(\''+id+'\')">Copiar mails</button><button class="g" onclick="jvAvisar(\''+id+'\')">✉️ Avisar</button>':'')+'</span></div>'+jvParejo(ps)+lines+'</div>';
     }
     h+='<div class="tn'+(ti===0?' on':'')+'" style="margin-top:12px">'+T.nom+'</div>'+(rows||'<div class="small">Sin reservas todavía.</div>');
   }

@@ -159,6 +159,10 @@ button.as{padding:0;margin:0;cursor:pointer;font:inherit}
 .bub::after{content:"";position:absolute;left:var(--ax,50%);bottom:-8px;width:12px;height:12px;background:inherit;border:inherit;border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg)}
 .bub.abajo::after{bottom:auto;top:-8px;border-width:2px 0 0 2px}
 @keyframes bubin{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+/* edad flotando arriba de cada persona */
+.as .ed{position:absolute;left:50%;bottom:calc(100% - 1px);transform:translateX(-50%);padding:0 3px;border-radius:7px;background:#f6d27a;color:#151515;font:800 9.5px/1.45 var(--sans);white-space:nowrap;pointer-events:none}
+.as svg+.ed{display:block}
+.team .asientos{margin-top:9px;gap:22px}
 .salirBar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:26px 16px calc(12px + env(safe-area-inset-bottom,0px));pointer-events:none;
   background:linear-gradient(to top,#151515 35%,#15151500)}
 .salir,.btn.morado{display:block;width:100%;max-width:420px;margin:0 auto;font:800 1.05rem var(--sans);letter-spacing:.03em;color:#fff;background:#8a4dff;border:2px solid #b98cff;border-radius:16px;padding:14px 18px;cursor:pointer;
@@ -193,8 +197,9 @@ body.tienelugar .toast{bottom:92px}
   <div class="box">
     <h2 id="u-tit">¡Sumate al juego!</h2>
     <p id="u-txt"></p>
-    <p style="font-size:14px;color:var(--mut)">Dejanos tu nombre o apodo y tu Gmail (te avisamos <b>5 minutos antes</b>). Después te damos un QR para confirmar tu lugar en el stand.</p>
+    <p style="font-size:14px;color:var(--mut)">Dejanos tu nombre o apodo, tu edad y tu Gmail (te avisamos <b>5 minutos antes</b>). Después te damos un QR para confirmar tu lugar en el stand.</p>
     <input id="u-nom" type="text" maxlength="20" autocomplete="given-name" placeholder="Tu nombre o apodo" style="margin-bottom:8px">
+    <input id="u-edad" type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="Tu edad" aria-label="Tu edad" style="margin-bottom:8px">
     <input id="u-mail" type="email" inputmode="email" autocomplete="email" placeholder="tunombre@gmail.com">
     <div class="err" id="u-err"></div>
     <button class="btn" type="button" id="u-sig" style="width:100%">Pedir mi lugar</button>
@@ -222,8 +227,9 @@ body.tienelugar .toast{bottom:92px}
     <h2 id="in-t">¡Te invitaron a jugar!</h2>
     <p id="in-p"></p>
     <div id="in-form">
-      <p>Dejá tu nombre y tu Gmail y pedí tu lugar: el stand lo confirma.</p>
+      <p>Dejá tu nombre, tu edad y tu Gmail y pedí tu lugar: el stand lo confirma.</p>
       <input id="in-nom" type="text" maxlength="20" autocomplete="given-name" placeholder="Tu nombre o apodo" style="margin-bottom:8px">
+      <input id="in-edad" type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="Tu edad" aria-label="Tu edad" style="margin-bottom:8px">
       <input id="in-mail" type="email" inputmode="email" autocomplete="email" placeholder="tunombre@gmail.com">
       <div class="err" id="in-err"></div>
       <button class="btn" id="in-ok" type="button" style="width:100%">Pedir mi lugar</button>
@@ -318,6 +324,11 @@ function nombreCheck(raw){var v=String(raw||"").replace(/\s+/g," ").trim();
   if(v.length>20)return{ok:false,msg:"El nombre puede tener hasta 20 letras."};
   if(!/^[\p{L}\p{N} .'-]+$/u.test(v))return{ok:false,msg:"Usá solo letras y números en el nombre."};
   return{ok:true,nom:v}}
+function edadCheck(raw){var v=String(raw||"").trim(),n=+v;
+  if(!v)return{ok:false,msg:"Escribí tu edad."};
+  if(!/^\d{1,2}$/.test(v)||n<5)return{ok:false,msg:"Poné tu edad en números (de 5 a 99)."};
+  return{ok:true,ed:n}}
+function conEdad(n,ed){return ed?n+" · "+ed+" años":n}
 function b64(u){var s="",a=new Uint8Array(u);for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)}
 async function baneado(h){try{var a=await Promise.all([R("ban/"+h).once("value"),R("banu/"+UID).once("value")]);return !!(a[0].val()||a[1].val())}catch(e){return false}}
 async function hashMail(m){var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("jv|"+m));return Array.from(new Uint8Array(b)).slice(0,12).map(function(x){return("0"+x.toString(16)).slice(-2)}).join("")}
@@ -361,7 +372,7 @@ function equipo(s,q){
   var lib=Math.max(0,CAP-ocu-res),as="",i;
   for(i=0;i<CAP;i++){var p=lst[i];
     if(!p)as+='<span class="as" aria-label="Lugar libre">'+PER+'</span>';
-    else if(p.st==="ok")as+='<button type="button" class="as ocu" data-quien="'+esc(p.n||"Alguien")+'" aria-label="Ocupado">'+PER+'</button>';
+    else if(p.st==="ok")as+='<button type="button" class="as ocu" data-quien="'+esc(conEdad(p.n||"Alguien",p.ed))+'" aria-label="Ocupado'+(p.ed?", "+(+p.ed)+" años":"")+'">'+PER+(p.ed?'<span class="ed">'+(+p.ed)+' años</span>':"")+'</button>';
     else as+='<button type="button" class="as res" data-res="'+esc(nombreDe(eq,p.by))+'" aria-label="Lugar guardado">'+PER+'</button>';}
   var yo=MIO&&MIO.s===s.id&&MIO.q===q;
   var txt=lib===2?'<b>2 posiciones</b> libres':(lib===1?'<b>Posición</b> libre':(res?'Lugar guardado':'Completo'));
@@ -409,19 +420,20 @@ function abrirUnir(sid,q){
   var s=slotDe(sid);if(!s||estadoSlot(s)){toast("Ese horario ya no está disponible.");return}
   pend={s:sid,q:q};
   $("u-txt").innerHTML="Pedís lugar en el <span class=\"eq "+q+"\">"+EQ[q]+"</span> a las <b>"+s.hora+"</b> ("+(sid.charAt(0)==="m"?"turno mañana":"turno tarde")+").";
-  $("u-mail").value="";$("u-nom").value=(function(){try{return localStorage.getItem("jv_nom")||""}catch(e){return""}})();$("u-err").textContent="";
+  $("u-mail").value="";$("u-edad").value="";$("u-nom").value=(function(){try{return localStorage.getItem("jv_nom")||""}catch(e){return""}})();$("u-err").textContent="";
   $("u-sig").disabled=false;$("ovUnir").classList.remove("hide");setTimeout(function(){($("u-nom").value?$("u-mail"):$("u-nom")).focus()},200);
 }
 $("u-x").onclick=function(){$("ovUnir").classList.add("hide");pend=null};
 $("u-mail").onkeydown=function(e){if(e.key==="Enter")$("u-sig").click()};
 $("u-sig").onclick=async function(){
   var nn=nombreCheck($("u-nom").value);if(!nn.ok){$("u-err").textContent=nn.msg;return}
+  var ed=edadCheck($("u-edad").value);if(!ed.ok){$("u-err").textContent=ed.msg;return}
   var c=gmailCheck($("u-mail").value);if(!c.ok){$("u-err").textContent=c.msg;return}
   var p=pend;if(!p)return;
-  await pedir($("u-err"),$("u-sig"),p.s,p.q,nn.nom,c.mail,null,function(){$("ovUnir").classList.add("hide");pend=null});
+  await pedir($("u-err"),$("u-sig"),p.s,p.q,nn.nom,ed.ed,c.mail,null,function(){$("ovUnir").classList.add("hide");pend=null});
 };
 /* crea el pedido (sin ocupar el lugar). inv = código de invitación o null */
-async function pedir(errEl,btn,sid,q,nom,mail,inv,cerrar){
+async function pedir(errEl,btn,sid,q,nom,edad,mail,inv,cerrar){
   var s=slotDe(sid);
   if(PEND||MIO){errEl.textContent="Ya tenés un lugar o un pedido en este celular.";return}
   if(!s||estadoSlot(s)){errEl.textContent="Ese horario ya no está disponible. Elegí otro.";return}
@@ -433,7 +445,7 @@ async function pedir(errEl,btn,sid,q,nom,mail,inv,cerrar){
     var ya=(await R("h/"+h).once("value")).val();
     if(ya&&ya!==UID){errEl.textContent="Ese Gmail ya tiene un lugar anotado.";btn.disabled=false;return}
     if(cuenta((S[sid]||{})[q])>=CAP){errEl.textContent="Ese equipo se completó. Elegí otro lugar.";btn.disabled=false;return}
-    var e=await cifrar(mail),cod=rnd(10),t=now(),o={s:sid,q:q,n:nom,h:h,e:e,u:UID,t:t};
+    var e=await cifrar(mail),cod=rnd(10),t=now(),o={s:sid,q:q,n:nom,ed:edad,h:h,e:e,u:UID,t:t};
     if(inv)o.inv=inv;
     var up={};up["pend/"+cod]=o;up["pu/"+UID]=cod;await R("").update(up);
     cerrar();toast("Pedido enviado: falta que el stand lo confirme.");
@@ -467,7 +479,7 @@ function pintarPend(){
     b.innerHTML='<h2>No pudimos confirmar tu lugar</h2><p>El stand no confirmó tu pedido de las <b>'+s.hora+'</b> ('+esc(tn)+'). Si querés jugar, acercate al stand o elegí otro horario libre.</p><div class="btns"><button class="btn" type="button" id="pe-ok">Entendido</button></div>';
     b.classList.remove("hide");$("pe-ok").onclick=function(){quitarPend(PEND.cod)};return}
   b.innerHTML='<h2>⏳ Todavía no estás anotado</h2>'+
-    '<p>Pediste lugar a las <b>'+s.hora+'</b> ('+esc(tn)+') en el <span class="eq '+PEND.q+'">'+EQ[PEND.q]+'</span> como <b>'+esc(PEND.n||"")+'</b>.</p>'+
+    '<p>Pediste lugar a las <b>'+s.hora+'</b> ('+esc(tn)+') en el <span class="eq '+PEND.q+'">'+EQ[PEND.q]+'</span> como <b>'+esc(conEdad(PEND.n||"",PEND.ed))+'</b>.</p>'+
     '<p><b>Esperá: todavía no estás anotado. Acercate al stand y mostrá este QR para confirmar tu lugar.</b></p>'+
     '<div class="qr">'+qrSvg(linkBase()+"?p="+PEND.cod)+'</div>'+
     '<small>Este QR es solo tuyo y sirve para este pedido. Cuando el stand lo acepte, esta pantalla cambia sola.</small>'+
@@ -553,15 +565,16 @@ async function abrirInvitacion(tok){
   $("in-t").textContent=t.n?(t.n+" te invitó a que te unas a su equipo"):"¡Te invitaron a jugar!";
   $("in-p").innerHTML='Jugás a las <b>'+s.hora+'</b> en el <span class="eq '+t.q+'">'+EQ[t.q]+'</span>.';
   try{$("in-nom").value=localStorage.getItem("jv_nom")||""}catch(e){}
-  $("in-err").textContent="";$("in-ok").disabled=false;$("in-form").classList.remove("hide");setTimeout(function(){$("in-mail").focus()},200);
+  $("in-edad").value="";$("in-err").textContent="";$("in-ok").disabled=false;$("in-form").classList.remove("hide");setTimeout(function(){$("in-mail").focus()},200);
 }
 $("in-mail").onkeydown=function(e){if(e.key==="Enter")$("in-ok").click()};
 $("in-x").onclick=function(){$("ovIn").classList.add("hide");INV=null;volverComun()};
 $("in-ok").onclick=async function(){
   var nn=nombreCheck($("in-nom").value);if(!nn.ok){$("in-err").textContent=nn.msg;return}
+  var ed=edadCheck($("in-edad").value);if(!ed.ok){$("in-err").textContent=ed.msg;return}
   var c=gmailCheck($("in-mail").value);if(!c.ok){$("in-err").textContent=c.msg;return}
   var I=INV;if(!I)return;
-  await pedir($("in-err"),$("in-ok"),I.s,I.q,nn.nom,c.mail,I.tok,function(){$("ovIn").classList.add("hide");INV=null;volverComun()});
+  await pedir($("in-err"),$("in-ok"),I.s,I.q,nn.nom,ed.ed,c.mail,I.tok,function(){$("ovIn").classList.add("hide");INV=null;volverComun()});
 };
 function volverComun(){try{history.replaceState(null,"",location.pathname)}catch(e){}}
 
